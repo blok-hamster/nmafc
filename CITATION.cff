@@ -1,17 +1,18 @@
 # Citation metadata for NMAFC.
 #
-# NOTE: there is deliberately NO `preferred-citation` entry. No paper, preprint,
-# or submission for NMAFC exists. Adding one would imply peer-reviewed
-# scientific validation that does not exist. This file cites the SOFTWARE only.
-#
-# If a paper is published, add `preferred-citation` at that time.
+# `preferred-citation` below points at the arXiv preprint, because that is where
+# the evaluation behind the reported results is written up. A preprint is not
+# peer-reviewed validation, and the notes field says so; nothing here claims
+# otherwise. The software entry stays the citation for the code itself, so cite
+# that one whenever you use the package. If the paper is published at a venue,
+# replace the preprint entry with the venue version.
 #
 # The LoCoMo benchmark dataset used in the reported results is a SEPARATE work
 # with its own citation and a non-commercial licence. See NOTICE and the entry
-# below — do not conflate the two.
+# below. Do not conflate the two.
 
 cff-version: 1.2.0
-message: "If you use NMAFC in academic work, please cite the software and the version you used."
+message: "If you use NMAFC in academic work, cite the software and the version you used. If you refer to the evaluation, cite the preprint listed under preferred-citation."
 title: "NMAFC: Neuromorphic Memory Architecture for Conversational AI"
 abstract: >-
   A two-tier, biologically-inspired memory substrate for LLM agents. Conversation
@@ -31,11 +32,9 @@ authors:
   - family-names: Edogun
     given-names: Osamudiamen
     email: edogunosamudiamen@gmail.com
-    orcid: ""
   - family-names: Obigwe
     given-names: Joshua
     email: josicoded@gmail.com
-    orcid: ""
 
 repository-code: "https://github.com/blok-hamster/nmafc"
 url: "https://github.com/blok-hamster/nmafc"
@@ -48,6 +47,29 @@ keywords:
   - knowledge graph
   - context management
 
+preferred-citation:
+  type: article
+  title: >-
+    Compaction, decay and reinforcement in a two-tier conversational memory:
+    a paired evaluation against retrieval-augmented generation
+  authors:
+    - family-names: Edogun
+      given-names: Osamudiamen
+      email: edogunosamudiamen@gmail.com
+    - family-names: Obigwe
+      given-names: Joshua
+      email: josicoded@gmail.com
+    - family-names: Mehmood
+      given-names: Irfan
+      email: I.Mehmood4@bradford.ac.uk
+  year: 2026
+  month: 11
+  url: "https://arxiv.org/abs/2611.09807"
+  notes: >-
+    Preprint, arXiv:2611.09807 [cs.CL], submitted 6 November 2026. Not
+    peer-reviewed. Cite the software entry above for the code and this entry for
+    the evaluation.
+
 # ---------------------------------------------------------------------------
 # Benchmark dataset referenced by the reported results.
 #
@@ -56,7 +78,7 @@ keywords:
 # See NOTICE section 1 for the CC BY-NC 4.0 obligations.
 # ---------------------------------------------------------------------------
 references:
-  - type: dataset
+  - type: data
     title: >-
       LoCoMo: Evaluating Very Long-Term Conversational Memory of LLM Agents
     authors:
