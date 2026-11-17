@@ -88,6 +88,19 @@ class OpenAIProvider(LLMProvider):
         # Benchmarks set NMAFC_LLM_TEMPERATURE=0 to make runs reproducible.
         temp = os.environ.get("NMAFC_LLM_TEMPERATURE")
         self._temperature = float(temp) if temp not in (None, "") else None
+        # Real usage tallies, read off response.usage. Chat-with-extraction
+        # calls are ingest work; plain chat calls are answer-time work. The
+        # benchmark's token estimate never saw either before this.
+        self.ingest_tokens = 0
+        self.answer_tokens = 0
+
+    @staticmethod
+    def _usage(response) -> int:
+        """Total tokens from a completion response, 0 if the API omitted them."""
+        usage = getattr(response, "usage", None)
+        if usage is None:
+            return 0
+        return int(getattr(usage, "total_tokens", 0) or 0)
 
     async def chat_with_extraction(
         self,
@@ -120,6 +133,7 @@ class OpenAIProvider(LLMProvider):
 
         if response is None:
             return "", []
+        self.ingest_tokens += self._usage(response)
 
         message = response.choices[0].message
         response_text: str = message.content or ""
@@ -165,6 +179,7 @@ class OpenAIProvider(LLMProvider):
                     messages=cast(Any, full_messages),
                     **extra,
                 )
+                self.answer_tokens += self._usage(response)
                 content: str = response.choices[0].message.content or ""
                 if content.strip() or empties >= 3:
                     return content

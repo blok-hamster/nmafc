@@ -45,6 +45,10 @@ PROVIDER_BASE_URLS: dict[str, str] = {
     # treats the endpoint as a plain OpenAI-compatible base URL, which is what
     # Foundry serverless deployments expose. Endpoint and key come from env.
     "azure_v1": os.environ.get("AZURE_OPENAI_ENDPOINT", ""),
+    # Kaggle's model proxy (free inference credits). The endpoint is only
+    # discoverable from inside a Kaggle notebook (MODEL_PROXY_URL /
+    # MODEL_PROXY_API_KEY env vars there); both come in via .env here.
+    "kaggle": os.environ.get("KAGGLE_MODEL_PROXY_URL", ""),
 }
 
 PROVIDER_API_KEY_ENV: dict[str, str] = {
@@ -55,6 +59,7 @@ PROVIDER_API_KEY_ENV: dict[str, str] = {
     "anthropic": "ANTHROPIC_API_KEY",
     "azure": "AZURE_OPENAI_API_KEY",
     "azure_v1": "AZURE_OPENAI_API_KEY",
+    "kaggle": "KAGGLE_MODEL_PROXY_KEY",
     "bedrock": "",
     "ollama": "",
     "lmstudio": "",
