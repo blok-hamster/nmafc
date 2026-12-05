@@ -10,7 +10,13 @@ from the git history so the release trail is continuous.
 
 ## [Unreleased]
 
-_Nothing yet._
+### Changed
+
+- Licence switched from PolyForm Noncommercial 1.0.0 to Apache License 2.0
+  (`Apache-2.0`). Packaging metadata, `LICENSE`, `LICENSES/`, `REUSE.toml`,
+  `NOTICE`, `CITATION.cff`, `README.md`, `llms.txt`, `CONTRIBUTING.md`, and
+  `CONTRIBUTOR_LICENSE_AGREEMENT.md` updated to match. The LoCoMo benchmark
+  dataset remains CC BY-NC 4.0 (see `NOTICE`).
 
 ## [0.2.0] — unreleased
 

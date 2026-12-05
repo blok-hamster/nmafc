@@ -128,5 +128,5 @@ Do **not** open a public issue for a security vulnerability. See
 
 ## Licence
 
-By contributing you agree your contribution is licensed under the PolyForm
-Noncommercial License 1.0.0, per the CLA. See [`LICENSE`](LICENSE).
+By contributing you agree your contribution is licensed under the Apache
+License, Version 2.0, per the CLA. See [`LICENSE`](LICENSE).

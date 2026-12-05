@@ -117,11 +117,14 @@ def test_pyproject_extras():
     assert "fastembed" in all_extra[0]  # folded into the `all` extra
 
 
-def test_pyproject_licence_is_polyform():
+def test_pyproject_licence_is_apache_2():
     pyproject = tomllib.loads((REPO_ROOT / "pyproject.toml").read_text())
     project = pyproject["project"]
-    assert project["license"] == "PolyForm-Noncommercial-1.0.0"
+    assert project["license"] == "Apache-2.0"
     assert "LICENSE" in project["license-files"]
+    assert not any(
+        c.startswith("License ::") for c in project.get("classifiers", [])
+    )
 
 
 def test_py_typed_ships():
@@ -304,7 +307,7 @@ def test_llms_txt_exists_with_key_anchors():
         "NMAFC_DATA_DIR",
         "error catalogue",
         "pip install nmafc[",
-        "PolyForm Noncommercial",
+        "Apache-2.0",
     ):
         assert anchor.lower() in text.lower(), f"llms.txt missing {anchor}"
 

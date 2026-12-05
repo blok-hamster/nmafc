@@ -21,12 +21,12 @@ abstract: >-
   conversational turn and consolidates through long-term potentiation into a
   searchable cold archive. Retrieval fuses dense, lexical, and graph-expansion
   channels by reciprocal rank fusion and hydrates a dual-layer context of
-  compacted facts plus verbatim source turns. Distributed under
-  PolyForm-Noncommercial-1.0.0 (non-commercial use only).
+  compacted facts plus verbatim source turns. Distributed under the Apache
+  License 2.0 (Apache-2.0).
 type: software
 version: 0.1.0
 date-released: "2026-10-02"
-license: PolyForm-Noncommercial-1.0.0
+license: Apache-2.0
 
 authors:
   - family-names: Edogun

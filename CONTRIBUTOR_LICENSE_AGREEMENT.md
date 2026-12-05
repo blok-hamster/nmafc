@@ -45,11 +45,10 @@ Contribution. Nothing in this Agreement transfers ownership to us.
 You grant to the Project maintainers and recipients of software distributed by
 the Project a perpetual, worldwide, non-exclusive, royalty-free, irrevocable
 licence to reproduce, prepare derivative works of, publicly display, publicly
-perform, and distribute your Contribution and such derivative works, under the
-terms of the PolyForm Noncommercial License 1.0.0. PolyForm does not permit
-sublicensing: each licence runs directly from you to the recipient. Granting
-this licence does not restrict you from separately licensing or selling your
-Contribution on different terms.
+perform, sublicense, and distribute your Contribution and such derivative works
+in Source or Object form, under the terms of the Apache License, Version 2.0.
+Granting this licence does not restrict you from separately licensing or selling
+your Contribution on different terms.
 
 ## 4. Grant of patent licence
 

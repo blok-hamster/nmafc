@@ -14,35 +14,31 @@ SPDX-PackageSupplier = "Osamudiamen Edogun <edogunosamudiamen@gmail.com>; Joshua
 SPDX-PackageDownloadLocation = "https://github.com/blok-hamster/nmafc"
 
 # ---------------------------------------------------------------------------
-# The software: PolyForm Noncommercial 1.0.0. Applies to every path by default.
+# The software: Apache License 2.0. Applies to every path by default.
 # `precedence = "aggregate"` lets the more specific blocks below add to, rather
 # than replace, this.
 #
-# PolyForm Noncommercial 1.0.0 grants everyone a copyright and patent licence
-# for any NON-COMMERCIAL purpose - personal projects, research, education,
-# non-profit and government use. Commercial use requires a separate licence
-# from the maintainers. PolyForm is source-available, NOT OSI-approved; the
-# SPDX identifier is PolyForm-Noncommercial-1.0.0.
+# Apache-2.0 is an OSI-approved permissive licence granting everyone a
+# copyright and patent licence for both commercial and non-commercial use.
+# The SPDX identifier is Apache-2.0.
 # ---------------------------------------------------------------------------
 [[annotations]]
 path = "**"
 precedence = "aggregate"
 SPDX-FileCopyrightText = "2026 Osamudiamen Edogun and Joshua Obigwe"
-SPDX-License-Identifier = "PolyForm-Noncommercial-1.0.0"
+SPDX-License-Identifier = "Apache-2.0"
 
 # ---------------------------------------------------------------------------
 # Benchmark result artefacts carry TWO licences.
 #
 # The JSON files under scripts/benchmarks/results/ contain VERBATIM LoCoMo
 # questions and gold answers. LoCoMo is licensed CC BY-NC 4.0 - NON-COMMERCIAL.
-# Marking these PolyForm Noncommercial alone would be a licence misstatement,
-# and would also hide the dataset restriction from anyone auditing the
-# repository.
+# Marking these Apache-2.0 alone would be a licence misstatement, and would
+# also hide the dataset restriction from anyone auditing the repository.
 #
 # Aggregating these two blocks with the one above yields the correct SPDX
-# expression, PolyForm-Noncommercial-1.0.0 AND CC-BY-NC-4.0: the harness and
-# summariser are our PolyForm Noncommercial code, and the embedded dataset
-# content is CC-BY-NC-4.0.
+# expression, Apache-2.0 AND CC-BY-NC-4.0: the harness and summariser are our
+# Apache-2.0 code, and the embedded dataset content is CC-BY-NC-4.0.
 #
 # Additional non-commercial obligations a licence identifier cannot express -
 # including the prohibition on shipping a LoCoMo-backed evaluation harness as a
@@ -54,7 +50,7 @@ path = [
 ]
 precedence = "aggregate"
 SPDX-FileCopyrightText = "2026 Osamudiamen Edogun and Joshua Obigwe"
-SPDX-License-Identifier = "PolyForm-Noncommercial-1.0.0"
+SPDX-License-Identifier = "Apache-2.0"
 
 [[annotations]]
 path = [

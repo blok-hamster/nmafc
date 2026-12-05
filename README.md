@@ -1999,11 +1999,7 @@ thousands of tiny files and dominate ingestion time.
 
 ## License
 
-**PolyForm Noncommercial 1.0.0.** See [`LICENSE`](LICENSE) for the full grant.
-NMAFC is free to use, modify, and distribute for any **non-commercial**
-purpose — personal projects, research, education, and non-profit or
-government work. Commercial use, including offering it as part of a paid
-product or service, requires a separate licence from the maintainers.
+**Apache License 2.0 (`Apache-2.0`).** See [`LICENSE`](LICENSE) for the full terms.
 
 Third-party attribution, including the **CC BY-NC 4.0** licence on the LoCoMo
 benchmark dataset referenced by the results above, is in [`NOTICE`](NOTICE).

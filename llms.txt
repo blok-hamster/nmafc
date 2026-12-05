@@ -4,8 +4,7 @@
 > memory with exponential decay, spaced repetition (LTP), override suppression
 > and an append-only archive for rollback. Python 3.11+, local-first, ten LLM
 > routes and five embedding routes, S3/PostgreSQL remote backends. Licence:
-> PolyForm Noncommercial 1.0.0 (non-commercial use free, commercial requires
-> agreement).
+> Apache-2.0 (LoCoMo benchmark data CC BY-NC 4.0).
 
 ## Install & quickstart
 
@@ -62,5 +61,5 @@ with SyncNeuromorphicMemory.from_openai() as mem:   # needs OPENAI_API_KEY
 - [README](README.md): architecture, mechanisms, benchmark (LoCoMo 71.4% vs RAG 64.6% at −34% context), CLI, web UI, math spec.
 - [Changelog](CHANGELOG.md): release history; `nmafc.__version__` mirrors it.
 - [Contributing](CONTRIBUTING.md): dev setup, code standards, release runbook.
-- [Licence](LICENSE): PolyForm Noncommercial 1.0.0; LoCoMo benchmark data CC BY-NC 4.0.
+- [Licence](LICENSE): Apache-2.0 (Apache License 2.0); LoCoMo benchmark data CC BY-NC 4.0.
 - [Security](SECURITY.md): reporting and current posture.
