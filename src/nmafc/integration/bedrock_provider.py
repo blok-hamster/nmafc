@@ -102,7 +102,7 @@ class BedrockProvider(LLMProvider):
     ) -> tuple[str, list[MemoryStateUpdate]]:
         import asyncio
 
-        loop = asyncio.get_event_loop()
+        loop = asyncio.get_running_loop()
         return await loop.run_in_executor(
             None, self._sync_chat_with_extraction, messages, system_prompt
         )
@@ -148,7 +148,7 @@ class BedrockProvider(LLMProvider):
         """Plain chat without tool schema for clean QA responses."""
         import asyncio
 
-        loop = asyncio.get_event_loop()
+        loop = asyncio.get_running_loop()
         return await loop.run_in_executor(
             None, self._sync_chat, messages, system_prompt
         )
@@ -299,7 +299,7 @@ class BedrockEmbedding(EmbeddingProvider):
     async def embed(self, texts: list[str]) -> list[list[float]]:
         import asyncio
 
-        loop = asyncio.get_event_loop()
+        loop = asyncio.get_running_loop()
         return await loop.run_in_executor(None, self._sync_embed, texts)
 
     def _sync_embed(self, texts: list[str]) -> list[list[float]]:

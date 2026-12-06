@@ -145,3 +145,42 @@ class TestKeywordSearch:
             )
         results = cold.keyword_search("aspirin", limit=3)
         assert len(results) == 3
+
+
+class TestMaxTurn:
+    def test_max_turn_includes_invalid_at(self, cold: ColdStorage):
+        cold.append_event(
+            MemoryStateUpdate(
+                entity_name="location",
+                fact_content="Lives in Paris",
+                memory_type=MemoryType.CORE_ANCHOR,
+            ),
+            turn=1,
+        )
+        assert cold.max_turn() == 1
+
+        cold.invalidate_facts([("location", "Lives in Paris", 2)])
+        assert cold.max_turn() == 2
+
+    def test_max_turn_does_not_short_circuit_on_turn_text(self, cold: ColdStorage):
+        cold.record_turn_text(1, "I live in Paris.")
+        cold.append_event(
+            MemoryStateUpdate(
+                entity_name="location",
+                fact_content="Lives in Paris",
+                memory_type=MemoryType.CORE_ANCHOR,
+            ),
+            turn=1,
+        )
+        cold.invalidate_facts([("location", "Lives in Paris", 2)])
+        assert cold.max_turn() == 2
+
+        cold.append_event(
+            MemoryStateUpdate(
+                entity_name="hobby",
+                fact_content="Plays chess",
+                memory_type=MemoryType.CORE_ANCHOR,
+            ),
+            turn=3,
+        )
+        assert cold.max_turn() == 3

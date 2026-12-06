@@ -13,8 +13,6 @@ for history), and "delete" is temporal invalidation, never destruction.
 
 from __future__ import annotations
 
-import asyncio
-
 from fastapi import APIRouter, HTTPException, Query, status
 
 from nmafc.schemas.memory import MemoryStateUpdate, MemoryType
@@ -22,15 +20,6 @@ from nmafc.web.deps import get_memory
 from nmafc.wrapper import NeuromorphicMemory
 
 router = APIRouter(prefix="/v1/memories", tags=["rest"])
-
-
-def _run(coro):
-    loop = asyncio.get_event_loop()
-    if loop.is_running():
-        import concurrent.futures
-        with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
-            return pool.submit(asyncio.run, coro).result()
-    return asyncio.run(coro)
 
 
 def _record_view(record) -> dict:

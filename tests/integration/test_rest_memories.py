@@ -170,3 +170,25 @@ def test_llms_txt(client):
     assert resp.status_code == 200
     assert "/v1/memories" in resp.text
     assert "/v1/chat/completions" in resp.text
+
+
+def test_api_memory_search_returns_200_and_matches(client):
+    """Regression: GET /api/memory/search used to be a sync route calling
+    asyncio.get_event_loop() inside an AnyIO worker thread, raising 500 on
+    Python 3.11+/3.12+."""
+    c, llm = client
+    added = _add(
+        c,
+        [{"role": "user", "content": "I moved to Berlin."}],
+        llm,
+        [_fact("Lives in Berlin.", entity="location")],
+    )
+    assert added.status_code == 200
+
+    resp = c.get("/api/memory/search", params={"q": "Berlin", "top_k": 5})
+    assert resp.status_code == 200
+    hits = resp.json()
+    assert len(hits) >= 1
+    assert hits[0]["record"]["entity_name"] == "location"
+    assert hits[0]["record"]["fact_content"] == "Lives in Berlin."
+    assert "score" in hits[0]

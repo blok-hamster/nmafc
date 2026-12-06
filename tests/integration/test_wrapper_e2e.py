@@ -52,6 +52,7 @@ def setup():
         storage=StorageConfig(
             hot_uri=str(Path(tmp) / "lance"),
             cold_uri=str(Path(tmp) / "cold.db"),
+            event_log_uri=str(Path(tmp) / "events.db"),
             embedding_dim=EMBED_DIM,
         ),
         decay=DecayConfig(
@@ -259,3 +260,133 @@ async def test_turn_counter_survives_reopen(setup):
     rec = reopened._hot.get_by_entity("name")[0]
     assert rec.created_at_turn == 1
     assert rec.last_reinforced_turn in (1, 2)
+
+
+@pytest.mark.asyncio
+async def test_forget_entity_persists_turn_clock_and_survives_rollback(setup):
+    """Regression: forget_entity previously invalidated Hot RAM only, leaving
+    Cold ROM without the forget turn. On reopen, max_turn() dropped by one,
+    the next write reused the forget turn, and rollback resurrected the
+    forgotten fact."""
+    memory, llm = setup
+    await memory.ingest_updates([
+        MemoryStateUpdate(
+            entity_name="location",
+            fact_content="Lives in Paris",
+            memory_type=MemoryType.CORE_ANCHOR,
+        ),
+    ])
+    assert memory.current_turn == 1
+
+    await memory.ingest_updates([
+        MemoryStateUpdate(
+            entity_name="location",
+            fact_content="Lives in Berlin",
+            memory_type=MemoryType.CORE_ANCHOR,
+            overrides_entity="location",
+        ),
+    ])
+    assert memory.current_turn == 2
+
+    forgotten = await memory.forget_entity("location")
+    assert forgotten == 1
+    assert memory.current_turn == 3
+    # History stays in Cold ROM, but no active event remains for the entity.
+    assert memory._cold.count_total() == 2
+    assert memory._cold.get_events_for_entity("location") == []
+
+    # Reopening must preserve turn 3 (not rewind to 2).
+    config = memory._config
+    reopened = NeuromorphicMemory(
+        llm_provider=llm,
+        embedding_provider=MockEmbedder(),
+        config=config,
+    )
+    assert reopened.current_turn == 3
+
+    # Next write advances to turn 4 rather than colliding with the forget turn.
+    await reopened.ingest_updates([
+        MemoryStateUpdate(
+            entity_name="hobby",
+            fact_content="Plays chess",
+            memory_type=MemoryType.CORE_ANCHOR,
+        ),
+    ])
+    assert reopened.current_turn == 4
+    hobby_rec = reopened._hot.get_by_entity("hobby")[0]
+    assert hobby_rec.created_at_turn == 4
+
+    # Rollback to the forget turn must not resurrect the forgotten location.
+    restored = await reopened.rollback(to_turn=3)
+    assert restored == 0
+    assert reopened._hot.get_by_entity("location") == []
+
+
+@pytest.mark.asyncio
+async def test_forget_record_persists_turn_clock_and_survives_rollback(setup):
+    """Same Cold ROM + turn-clock contract for single-record forget_record."""
+    memory, llm = setup
+    await memory.ingest_updates([
+        MemoryStateUpdate(
+            entity_name="secret",
+            fact_content="PIN is 1234",
+            memory_type=MemoryType.CORE_ANCHOR,
+        ),
+    ])
+    assert memory.current_turn == 1
+    record_id = memory._hot.get_by_entity("secret")[0].id
+
+    assert await memory.forget_record(record_id) is True
+    assert memory.current_turn == 2
+    assert memory._cold.get_events_for_entity("secret") == []
+
+    reopened = NeuromorphicMemory(
+        llm_provider=llm,
+        embedding_provider=MockEmbedder(),
+        config=memory._config,
+    )
+    assert reopened.current_turn == 2
+
+    await reopened.ingest_updates([
+        MemoryStateUpdate(
+            entity_name="note",
+            fact_content="Next fact",
+            memory_type=MemoryType.CORE_ANCHOR,
+        ),
+    ])
+    assert reopened.current_turn == 3
+
+    restored = await reopened.rollback(to_turn=2)
+    assert restored == 0
+    assert reopened._hot.get_by_entity("secret") == []
+
+
+@pytest.mark.asyncio
+async def test_forget_entity_invalidates_pruned_cold_only_fact(setup):
+    """A fact pruned from Hot RAM still lives in Cold ROM; forget_entity must
+    close it in Cold ROM and advance the persisted turn clock."""
+    memory, llm = setup
+    await memory.ingest_updates([
+        MemoryStateUpdate(
+            entity_name="old_note",
+            fact_content="Pruned out of hot ram",
+            memory_type=MemoryType.ACTIVE_CONTEXT,
+        ),
+    ])
+    assert memory.current_turn == 1
+    rec_id = memory._hot.get_by_entity("old_note")[0].id
+    memory._hot.delete(rec_id)
+    assert memory._hot.get_by_entity("old_note") == []
+
+    forgotten = await memory.forget_entity("old_note")
+    assert forgotten == 1
+    assert memory.current_turn == 2
+    assert memory._cold.get_events_for_entity("old_note") == []
+    assert await memory.forget_entity("old_note") == 0
+
+    reopened = NeuromorphicMemory(
+        llm_provider=llm,
+        embedding_provider=MockEmbedder(),
+        config=memory._config,
+    )
+    assert reopened.current_turn == 2

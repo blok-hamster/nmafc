@@ -50,21 +50,13 @@ def get_mutable_records(mem: MemDep):
 
 
 @router.get("/search")
-def search_memory(
+async def search_memory(
     mem: MemDep,
     q: str = Query(..., min_length=1, description="Search query"),
     top_k: int = Query(10, ge=1, le=100),
 ):
     """Vector similarity search across Hot RAM."""
-    import asyncio
-    embedder = mem._embedder
-    loop = asyncio.get_event_loop()
-    if loop.is_running():
-        import concurrent.futures
-        with concurrent.futures.ThreadPoolExecutor() as pool:
-            query_vec = pool.submit(asyncio.run, embedder.embed_single(q)).result()
-    else:
-        query_vec = asyncio.run(embedder.embed_single(q))
+    query_vec = await mem._embedder.embed_single(q)
     results = mem._hot.search(query_vec, top_k=top_k)
     return [
         {

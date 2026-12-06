@@ -119,3 +119,8 @@ class TestTurnClock:
         cold.append_event(_update("alice", "Turn tracking"), turn=7)
         cold.append_event(_update("bob", "Turn tracking two"), turn=9)
         assert cold.max_turn() >= 9
+
+    def test_max_turn_tracks_invalidations(self, cold: PostgresColdStorage):
+        cold.append_event(_update("alice", "Lives in Paris"), turn=1)
+        cold.invalidate_facts([("alice", "Lives in Paris", 4)])
+        assert cold.max_turn() >= 4

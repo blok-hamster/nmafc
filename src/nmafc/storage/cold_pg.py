@@ -234,12 +234,13 @@ class PostgresColdStorage(ColdStorageBase):
     def max_turn(self) -> int:
         with self._conn.cursor() as cur:
             cur.execute(
-                "SELECT COALESCE(MAX(turn), 0) FROM memory_event_log "
+                "SELECT COALESCE(MAX(turn), 0), COALESCE(MAX(invalid_at), 0) "
+                "FROM memory_event_log "
                 "WHERE agent_id = %s AND conversation_id = %s",
                 (self._agent_id, self._conversation_id),
             )
             row = cur.fetchone()
-            return int(row[0]) if row else 0
+            return max(int(row[0]), int(row[1])) if row else 0
 
     def close(self) -> None:
         self._conn.close()

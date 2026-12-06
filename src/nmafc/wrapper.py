@@ -81,8 +81,12 @@ class NeuromorphicMemory:
         if not os.environ.get("NMAFC_EMBEDDING_DIM"):
             try:
                 import asyncio
-                loop = asyncio.get_event_loop()
-                if loop.is_running():
+                try:
+                    asyncio.get_running_loop()
+                    has_running_loop = True
+                except RuntimeError:
+                    has_running_loop = False
+                if has_running_loop:
                     import concurrent.futures
                     # Not a `with` block: its __exit__ shuts the pool down with
                     # wait=True, which would re-block for exactly as long as the
@@ -478,17 +482,49 @@ class NeuromorphicMemory:
         """Close every active record for one entity within this tenant's scope.
 
         Forgetting is temporal invalidation, not destruction: the active Hot RAM
-        vectors are stamped invalid at the current turn and their history stays
-        in Cold ROM, exactly as an override does. Returns how many records were
-        invalidated (0 when nothing active matched).
+        vectors and their Cold ROM rows are stamped invalid at the current turn
+        so history stays in Cold ROM, exactly as an override does. Returns how
+        many active records were invalidated (0 when nothing active matched).
         """
-        agent, conv = self._resolve_tenant(agent_id, conversation_id)
+        self._resolve_tenant(agent_id, conversation_id)
         active = [r for r in self._hot.get_by_entity(entity_name) if r.invalid_at is None]
-        if not active:
+        cold_active = self._cold.get_events_for_entity(entity_name)
+        if not active and not cold_active:
             return 0
         self._current_turn += 1
-        self._hot.set_invalid_at_many([(r.id, self._current_turn) for r in active])
-        return len(active)
+        if active:
+            self._hot.set_invalid_at_many([(r.id, self._current_turn) for r in active])
+
+        # Propagate the invalidation to Cold ROM too, mirroring the override path:
+        # otherwise Cold ROM never sees this turn (so reopen rewinds the turn
+        # clock and the next write reuses the forget turn), rollback resurrects
+        # the forgotten fact, and pruned-to-cold facts stay reachable.
+        facts_to_invalidate: list[tuple[str, str, int]] = []
+        seen: set[tuple[str, str]] = set()
+        for r in active:
+            key = (r.entity_name, r.fact_content)
+            if key not in seen:
+                seen.add(key)
+                facts_to_invalidate.append(
+                    (r.entity_name, r.fact_content, self._current_turn)
+                )
+        cold_only = 0
+        for ev in cold_active:
+            key = (ev["entity_name"], ev["fact_content"])
+            if key not in seen:
+                seen.add(key)
+                facts_to_invalidate.append(
+                    (ev["entity_name"], ev["fact_content"], self._current_turn)
+                )
+                cold_only += 1
+        self._cold.invalidate_facts(facts_to_invalidate)
+        for r in active:
+            self._event_log.log(
+                create_suppression_event(
+                    r, r.weight, suppressed_by="forget", turn=self._current_turn,
+                )
+            )
+        return len(active) + cold_only
 
     async def forget_record(
         self,
@@ -509,6 +545,14 @@ class NeuromorphicMemory:
             return False
         self._current_turn += 1
         self._hot.set_invalid_at_many([(record_id, self._current_turn)])
+        self._cold.invalidate_facts([
+            (record.entity_name, record.fact_content, self._current_turn)
+        ])
+        self._event_log.log(
+            create_suppression_event(
+                record, record.weight, suppressed_by="forget", turn=self._current_turn,
+            )
+        )
         return True
 
     async def ingest_updates(
@@ -744,8 +788,12 @@ class NeuromorphicMemory:
 
         def sync_embed(text: str) -> list[float]:
             import asyncio
-            loop = asyncio.get_event_loop()
-            if loop.is_running():
+            try:
+                asyncio.get_running_loop()
+                has_running_loop = True
+            except RuntimeError:
+                has_running_loop = False
+            if has_running_loop:
                 import concurrent.futures
                 with concurrent.futures.ThreadPoolExecutor() as pool:
                     return pool.submit(asyncio.run, _embed(text)).result()
