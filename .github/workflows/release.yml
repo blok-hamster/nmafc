@@ -35,6 +35,8 @@ jobs:
     permissions:
       # Trusted Publishing exchanges an OIDC token with PyPI; no secret needed.
       id-token: write
+      # Required by softprops/action-gh-release to create/attach release assets.
+      contents: write
     steps:
       - uses: actions/download-artifact@v4
         with:

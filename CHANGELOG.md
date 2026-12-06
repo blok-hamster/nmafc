@@ -10,6 +10,10 @@ from the git history so the release trail is continuous.
 
 ## [Unreleased]
 
+_Nothing yet._
+
+## [0.2.1] — 2026-12-06
+
 ### Changed
 
 - Licence switched from PolyForm Noncommercial 1.0.0 to Apache License 2.0
@@ -17,6 +21,20 @@ from the git history so the release trail is continuous.
   `NOTICE`, `CITATION.cff`, `README.md`, `llms.txt`, `CONTRIBUTING.md`, and
   `CONTRIBUTOR_LICENSE_AGREEMENT.md` updated to match. The LoCoMo benchmark
   dataset remains CC BY-NC 4.0 (see `NOTICE`).
+
+### Fixed
+
+- `GET /api/memory/search` returned HTTP 500 because `search_memory` was a sync
+  route calling `asyncio.get_event_loop()` inside an AnyIO worker thread; the
+  route is now `async def` and awaits `embed_single` directly, and remaining
+  `asyncio.get_event_loop()` calls in `wrapper.py`, `rest_memories.py`, and
+  `bedrock_provider.py` were replaced with `get_running_loop()` or removed.
+- `forget_entity` and `forget_record` now propagate `invalid_at` to Cold ROM
+  (mirroring overrides, including pruned-to-cold facts for `forget_entity`) and
+  log suppression events, preventing rollback from resurrecting forgotten facts.
+  `ColdStorage.max_turn()` and `PostgresColdStorage.max_turn()` now include
+  `MAX(invalid_at)` alongside `MAX(turn)` (without short-circuiting on
+  `turn_text`), so the turn clock no longer rewinds after forget + reopen.
 
 ## [0.2.0] — unreleased
 
@@ -125,4 +143,5 @@ Initial internal version. Never published to PyPI.
 - `examples/custom_provider.py` calls `from_providers`, which exists only on the
   sync class.
 
-## [Unreleased]: https://github.com/blok-hamster/nmafc/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/blok-hamster/nmafc/compare/v0.2.1...HEAD
+[0.2.1]: https://github.com/blok-hamster/nmafc/compare/v0.2.0...v0.2.1
