@@ -30,9 +30,21 @@ from .base import (
     timer_start,
 )
 
-ANSWER_SYSTEM_PROMPT = """You have a knowledge graph of facts from past conversations, shown in <FACTS> tags.
+# The "always prefer answering" push pairs with the old blanket never-refuse
+# rule in SHORT_ANSWER_RULES. With NMAFC_REFUSAL_CALIBRATION=1 both give way
+# to the calibrated policy: answer when the facts speak to the topic, reply
+# exactly "Not mentioned" when they do not. Default keeps the original wording.
+import os as _os
+
+if _os.environ.get("NMAFC_REFUSAL_CALIBRATION") == "1":
+    _ANSWER_PREAMBLE = """You have a knowledge graph of facts from past conversations, shown in <FACTS> tags.
+Answer the question using these facts. Combine and reason across multiple facts when needed; when the facts support a reasonable inference, state it directly."""
+else:
+    _ANSWER_PREAMBLE = """You have a knowledge graph of facts from past conversations, shown in <FACTS> tags.
 Answer the question using these facts. Combine and reason across multiple facts when needed.
-Always prefer giving an answer over refusing — if the facts support a reasonable inference, state it directly.""" + SHORT_ANSWER_RULES
+Always prefer giving an answer over refusing — if the facts support a reasonable inference, state it directly."""
+
+ANSWER_SYSTEM_PROMPT = _ANSWER_PREAMBLE + SHORT_ANSWER_RULES
 
 
 class NeuromorphicArm(BenchmarkArm):

@@ -124,7 +124,17 @@ class NeuromorphicMemory:
                 conversation_id=config.storage.conversation_id,
             )
         self._embedder = embedding_provider
-        self._extractor = StateExtractor(llm_provider)
+        # NMAFC_WRITE_GATE_K > 1 swaps in the best-of-k write gate: k
+        # concurrent extractions per turn, merged by deterministic rules
+        # (majority content, durable-tier tie-break). Off by default; the
+        # plain StateExtractor path is byte-identical when the gate is off.
+        gate_k = int(os.environ.get("NMAFC_WRITE_GATE_K", "1") or 1)
+        if gate_k > 1:
+            from nmafc.integration.write_gate import GatedExtractor
+
+            self._extractor = GatedExtractor(llm_provider, k=gate_k)
+        else:
+            self._extractor = StateExtractor(llm_provider)
         self._router = QueryRouter(
             self._hot, self._cold, self._embedder, self._decay_config
         )
@@ -744,6 +754,7 @@ class NeuromorphicMemory:
                 related_entities=related,
                 valid_at=self._current_turn,
                 valid_at_text=(update.valid_at or None),
+                agreement=update.agreement,
             )
             self._hot.upsert(record, embedding)
 

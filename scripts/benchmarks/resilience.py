@@ -302,7 +302,16 @@ class RetryingLLMProvider(LLMProvider):
         return "", []
 
     def stats(self) -> dict:
-        return {"calls": self.calls, "retries": self.retries, "failures": self.failures}
+        out = {"calls": self.calls, "retries": self.retries,
+               "failures": self.failures}
+        # Real token usage, if the inner provider tallies it (the azure and
+        # openai providers read response.usage). Answer-time token estimates
+        # elsewhere in the bench stay as they are; these are the honest totals.
+        for attr in ("ingest_tokens", "answer_tokens"):
+            val = getattr(self._inner, attr, None)
+            if val is not None:
+                out[attr] = val
+        return out
 
 
 class RetryingEmbeddingProvider(EmbeddingProvider):

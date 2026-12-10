@@ -7,6 +7,7 @@ from the same dataset — they differ only in how they manage memory.
 
 from __future__ import annotations
 
+import os
 import re
 import time
 from abc import ABC, abstractmethod
@@ -154,6 +155,26 @@ def strip_answer(raw: str) -> str:
 # that shares one scoring token, because "comfort" was restated as "cozy".
 # Token overlap does not reward understanding, it rewards the same words, so the
 # rules now ask for the source wording to be reused rather than improved on.
+# The never-refuse rule was written when the observed failure was lazy
+# refusal on answerable questions. The adversarial category shows the other
+# failure mode: 32 of nmafc's 111 missed questions are unanswerable ones the
+# prompt forced a guess on, and the judge (which already credits "correctly
+# identifying unanswerable questions") scores a guess 0 just as it scores a
+# refusal on an answerable question 0. NMAFC_REFUSAL_CALIBRATION=1 swaps the
+# blanket never-refuse rule for a conditional one — refuse only when the
+# facts contain nothing on the topic. Default (env unset) keeps the original
+# wording, so earlier runs stay exactly reproducible.
+_REFUSAL_RULE_ALWAYS_ANSWER = """- NEVER say "No information available" — always attempt an answer from the facts, even if uncertain.
+"""
+_REFUSAL_RULE_CALIBRATED = """- If the facts contain NOTHING about what the question asks — no name, date, event or statement that speaks to the topic — reply with exactly: Not mentioned (e.g. Q: What car does she drive? → Not mentioned)
+- If the facts DO mention the topic, answer from them: feeling uncertain is not a reason to refuse, and a partial answer always beats a refusal. Only a topic the facts never touch earns "Not mentioned".
+"""
+
+if os.environ.get("NMAFC_REFUSAL_CALIBRATION") == "1":
+    _REFUSAL_RULE = _REFUSAL_RULE_CALIBRATED
+else:
+    _REFUSAL_RULE = _REFUSAL_RULE_ALWAYS_ANSWER
+
 SHORT_ANSWER_RULES = """
 
 CRITICAL: You are completing a fill-in-the-blank quiz. Your response is scored by EXACT TOKEN OVERLAP with a 1-5 word reference answer. Every extra word LOWERS your score.
@@ -170,7 +191,7 @@ Rules:
 - COPY THE WORDING FROM THE FACTS. Reuse the exact nouns and adjectives that appear in the retrieved facts rather than substituting your own. A synonym scores as a miss: if the facts say "delighted", answer "delighted" and not "very happy"; if they say "apartment", answer "apartment" and not "flat".
 - Once you have given the answer, STOP. Never append a caveat about what the facts do or do not confirm, and never dispute a date in the question. If the facts support the answer for a nearby date, give the answer plainly.
 - NEVER start with "Based on", "According to", "The facts show", "Looking at", "I don't have", or any preamble.
-- NEVER say "No information available" — always attempt an answer from the facts, even if uncertain.
+""" + _REFUSAL_RULE + """
 
 Examples of CORRECT responses:
 Q: When did she go camping? → June 2023
