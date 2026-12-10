@@ -81,11 +81,19 @@ class GatedExtractor(StateExtractor):
         user_msg: str,
         context: list[dict] | None = None,
         memory_context: str | None = None,
+        generate_response: bool = True,
     ) -> tuple[str, UnifiedMemoryPayload]:
         messages = list(context) if context else []
         messages.append({"role": "user", "content": user_msg})
 
         system = self._system_prompt
+        if not generate_response:
+            system += (
+                "\n\n## Extract-Only Mode:\n"
+                "Do NOT produce a conversational response. Do not answer the "
+                "user. Call `update_memory` with the facts to store and return "
+                "nothing else."
+            )
         if memory_context:
             system += f"\n\n## Currently Active Memories:\n{memory_context}"
 
