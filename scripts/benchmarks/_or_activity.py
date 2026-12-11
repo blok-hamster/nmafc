@@ -7,6 +7,7 @@ from collections import defaultdict
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
 from dotenv import load_dotenv
+
 load_dotenv(r"C:\nmafc_vs_backboard\nmafc\.env")
 
 import urllib.request

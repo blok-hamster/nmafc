@@ -84,6 +84,17 @@ def test_a_note_that_cannot_be_anchored_is_refused(store: NoteStore):
     assert store.notes == {}
 
 
+def test_paths_outside_the_repo_root_are_refused(store: NoteStore, tmp_path):
+    # Regression: `../traversal` and absolute paths outside the repo used to
+    # be accepted, which let a note hash (read) an arbitrary file on disk.
+    (tmp_path / "outside_secret.txt").write_text("secret", encoding="utf-8")
+    with pytest.raises(ValueError, match="escapes the repository"):
+        store.add("x", "../outside_secret.txt")
+    with pytest.raises(ValueError, match="escapes the repository"):
+        store.add("x", str(tmp_path / "outside_secret.txt"))
+    assert store.notes == {}
+
+
 def test_bare_method_name_is_accepted_when_unambiguous(store: NoteStore):
     note = store.add("Returns foo() unchanged.", "a.py", "get")
     assert store.status(note) == FRESH

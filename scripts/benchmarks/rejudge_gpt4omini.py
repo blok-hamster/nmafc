@@ -68,10 +68,14 @@ ARMS = [
 
 
 def load_key():
-    # .env files only - never echo the value
-    for path in (os.path.join(os.path.dirname(HERE), "..", ".env"),
-                 os.path.join(HERE, "..", "..", ".env"),
-                 r"C:\Users\edogu\OneDrive\Documents\nmf\myron\scripts\secrets.env"):
+    # .env files only - never echo the value. An OPENROUTER_SECRETS env var
+    # may name an additional .env file; no hardcoded personal paths.
+    candidates = [os.path.join(os.path.dirname(HERE), "..", ".env"),
+                  os.path.join(HERE, "..", "..", ".env")]
+    extra = os.environ.get("OPENROUTER_SECRETS")
+    if extra:
+        candidates.append(extra)
+    for path in candidates:
         p = os.path.normpath(path)
         if os.path.exists(p):
             for line in io.open(p, encoding="utf-8", errors="replace"):
@@ -106,7 +110,7 @@ def judge_once(key, item):
         except urllib.error.HTTPError as e:
             if e.code == 429:
                 time.sleep(3 * (attempt + 1))
-                last = f"429"
+                last = "429"
                 continue
             return False, 0.0, f"HTTP {e.code}"
         except Exception as e:
@@ -119,8 +123,8 @@ def _parse(response):
     """Same semantics as llm_judge._parse_judge_response."""
     response = (response or "").strip()
     if response.startswith("```"):
-        response = "\n".join(l for l in response.split("\n")
-                             if not l.startswith("```"))
+        response = "\n".join(line for line in response.split("\n")
+                             if not line.startswith("```"))
     try:
         data = json.loads(response)
         return bool(data.get("correct", False)), float(data.get("confidence", 0.5)), ""

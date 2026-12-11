@@ -102,19 +102,26 @@ class GatedExtractor(StateExtractor):
                 messages=messages,
                 system_prompt=system,
             )
-            return response_text, UnifiedMemoryPayload(updates=updates)
+            # Mirror StateExtractor: extract-only discards the reply text.
+            return ("" if not generate_response else response_text), \
+                UnifiedMemoryPayload(updates=updates)
 
         if not self._cascade:
             # All k votes up front - the behaviour the pilot measured.
             results = await self._fire(self._k, messages, system)
-            return _finish(results)
+            return self._sealed(results, generate_response)
 
         # Cascade: k-1 votes first; buy the tiebreak vote only on conflict.
         results = await self._fire(self._k - 1, messages, system)
         if _has_conflict(_collect(results)[1]):
             extra = await self._fire(1, messages, system)
-            return _finish(list(results) + list(extra))
-        return _finish(results)
+            return self._sealed(list(results) + list(extra), generate_response)
+        return self._sealed(results, generate_response)
+
+    def _sealed(self, results, generate_response: bool):
+        """Merge the votes and blank the reply in extract-only mode."""
+        response_text, payload = _finish(results)
+        return ("" if not generate_response else response_text), payload
 
     async def _fire(self, n: int, messages: list[dict], system: str):
         return await asyncio.gather(*[

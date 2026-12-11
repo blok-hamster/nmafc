@@ -165,19 +165,37 @@ class NoteStore:
     # --- anchors --------------------------------------------------------
 
     def _relative(self, path: str) -> str:
+        """Normalize a path to repo-relative form, or raise if it escapes the repo.
+
+        Notes anchor to bytes inside this repository, and the anchor hash is
+        computed by reading the path; a `../` traversal or an absolute path
+        outside `self.root` would let a note read (and hash) an arbitrary file
+        elsewhere on disk. The contract upstream is repo-relative with forward
+        slashes, so anything that does not resolve inside the repo is refused
+        rather than silently accepted.
+        """
         candidate = Path(path)
+        # A relative path resolves against self.root (the only base this store
+        # reads from), never against the process cwd; an absolute path must
+        # already live under root. resolve() on both sides normalizes .. and
+        # symlink hops, so the comparison catches traversal after cleanup too.
         if candidate.is_absolute():
-            try:
-                return candidate.resolve().relative_to(self.root.resolve()).as_posix()
-            except ValueError:
-                return candidate.as_posix()
-        return candidate.as_posix()
+            resolved = candidate.resolve()
+        else:
+            resolved = (self.root / candidate).resolve()
+        root = self.root.resolve()
+        try:
+            return resolved.relative_to(root).as_posix()
+        except ValueError:
+            raise ValueError(
+                f"Path escapes the repository root {root}: {path!r}"
+            ) from None
 
     def _anchor_hash(self, path: str, symbol: str) -> str | None:
         """Hash of the anchor as it is on disk now, or None if it is not there."""
         try:
-            source = (self.root / path).read_text(encoding="utf-8")
-        except (OSError, UnicodeDecodeError):
+            source = (self.root / self._relative(path)).read_text(encoding="utf-8")
+        except (OSError, ValueError, UnicodeDecodeError):
             return None
         if not symbol:
             return content_hash(source)

@@ -129,7 +129,13 @@ class NeuromorphicMemory:
         # concurrent extractions per turn, merged by deterministic rules
         # (majority content, durable-tier tie-break). Off by default; the
         # plain StateExtractor path is byte-identical when the gate is off.
-        gate_k = int(os.environ.get("NMAFC_WRITE_GATE_K", "1") or 1)
+        try:
+            gate_k = int(os.environ.get("NMAFC_WRITE_GATE_K", "1") or 1)
+        except ValueError as exc:
+            raise ValueError(
+                "NMAFC_WRITE_GATE_K must be an integer; got "
+                f"{os.environ['NMAFC_WRITE_GATE_K']!r}"
+            ) from exc
         if gate_k > 1:
             from nmafc.integration.write_gate import GatedExtractor
 

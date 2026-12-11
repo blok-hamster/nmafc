@@ -13,7 +13,7 @@ except ImportError:
     pass
 
 from nmafc.integration.factory import create_llm_provider
-from scripts.benchmarks.arms.graphiti_arm import GraphitiArm
+from scripts.benchmarks.arms.mem0_local import Mem0Arm
 
 TURNS = [
     {"role": "user", "speaker": "Sam",

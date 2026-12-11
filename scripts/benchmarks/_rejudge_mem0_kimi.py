@@ -9,7 +9,6 @@ original rows file is never touched.
 """
 import asyncio
 import json
-import os
 import sys
 
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -17,6 +16,7 @@ sys.path.insert(0, r"C:\nmafc_vs_backboard\nmafc\src")
 sys.path.insert(0, r"C:\nmafc_vs_backboard\nmafc")
 
 from dotenv import load_dotenv
+
 load_dotenv(r"C:\nmafc_vs_backboard\nmafc\.env")
 
 from nmafc.integration.factory import create_llm_provider

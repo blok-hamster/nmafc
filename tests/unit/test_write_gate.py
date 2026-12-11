@@ -10,9 +10,6 @@ fact_content.
 """
 
 import asyncio
-import sys
-
-sys.path.insert(0, "src")
 
 from nmafc.integration.write_gate import GatedExtractor, _merge_samples
 from nmafc.schemas.memory import MemoryStateUpdate, MemoryType
@@ -218,6 +215,25 @@ def test_no_cascade_with_failure_still_merges_rest():
     assert payload.updates[0].fact_content == "Maria is a doctor"
     # A failed call is a vote not cast: 2 votes, both agreeing -> 2/2.
     assert payload.updates[0].agreement == "2/2"
+
+
+def test_extract_only_mode_accepted_and_suppresses_reply():
+    # Regression: remember() passes generate_response=False; before the fix
+    # GatedExtractor.extract raised TypeError on the unexpected kwarg, which
+    # made NMAFC_WRITE_GATE_K>1 unusable on the remember path.
+    p = FakeProvider()
+    ex = GatedExtractor(p, k=1)
+    seen_prompts = []
+
+    async def scripted(messages, system_prompt):
+        seen_prompts.append(system_prompt)
+        return "should be dropped", [upd("job", "Maria is a doctor")]
+
+    p.chat_with_extraction = scripted
+    text, payload = asyncio.run(ex.extract("hi", generate_response=False))
+    assert text == ""                      # extract-only returns no reply text
+    assert payload.updates[0].fact_content == "Maria is a doctor"
+    assert any("Extract-Only Mode" in s for s in seen_prompts)
 
 
 if __name__ == "__main__":

@@ -14,14 +14,11 @@ import json
 import os
 import sys
 import time
-import urllib.error
-import urllib.request
 from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from rejudge_gpt4omini import JUDGE_SYSTEM_PROMPT, JUDGE_USER_TEMPLATE, \
-    JUDGE_MODEL, load_key, judge_once  # noqa: E402
+from rejudge_gpt4omini import JUDGE_MODEL, judge_once, load_key  # noqa: E402
 
 TARGETS = [
     "results/full_v2/results.json:neuromorphic",

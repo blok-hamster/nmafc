@@ -34,13 +34,13 @@ from collections.abc import Callable
 # mem0 phones home via posthog on import; off before anything imports mem0.
 os.environ.setdefault("MEM0_TELEMETRY", "False")
 
-from ..evaluation.metrics import ArmResponse
-from .base import SHORT_ANSWER_RULES, BenchmarkArm, strip_answer
-
 # Same calibrated-refusal switch as the neuromorphic arm: one env var flips
 # both preambles and the rules block together, so an A/B run differs from the
 # default wording in exactly one place.
 import os as _os
+
+from ..evaluation.metrics import ArmResponse
+from .base import SHORT_ANSWER_RULES, BenchmarkArm, strip_answer
 
 if _os.environ.get("NMAFC_REFUSAL_CALIBRATION") == "1":
     _ANSWER_PREAMBLE = """You have retrieved facts from a long-term memory system, shown in <FACTS> tags.

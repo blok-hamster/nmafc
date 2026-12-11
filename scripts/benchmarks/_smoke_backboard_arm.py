@@ -4,7 +4,6 @@ Checks: assistant creation, thread creation, ingest without LLM chat,
 retrieval-only question returning memories, answer via our own LLM.
 """
 import asyncio
-import os
 import sys
 
 sys.path.insert(0, "src")

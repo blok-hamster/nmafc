@@ -20,6 +20,7 @@ sys.path.insert(0, r"C:\nmafc_vs_backboard\nmafc\src")
 sys.path.insert(0, r"C:\nmafc_vs_backboard\nmafc")
 
 from dotenv import load_dotenv
+
 load_dotenv(r"C:\nmafc_vs_backboard\nmafc\.env")
 os.environ.setdefault("NMAFC_LLM_MAX_TOKENS", "16384")
 

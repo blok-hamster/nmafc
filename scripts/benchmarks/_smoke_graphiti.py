@@ -1,6 +1,5 @@
 """Standalone graphiti arm smoke: 3 exchanges in, 1 question out."""
 import asyncio
-import os
 import sys
 
 sys.path.insert(0, "src")
