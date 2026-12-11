@@ -10,18 +10,23 @@ from the git history so the release trail is continuous.
 
 ## [Unreleased]
 
+_Nothing yet._
+
+## [0.3.0] — 2026-12-11
+
 ### Added
 
 - **Anchored notes** (`nmafc.code.notes`, MCP tools `note_add` / `note_recall`).
   Findings about code are stored exactly as written, with no model call and no
-  embedding, each anchored to a file or to one symbol. A note is `fresh` while
-  its anchor still hashes to what it did, `stale` once it does not, and
-  `missing` if the anchor is gone. Stale notes are returned flagged, after
-  fresh ones. Notes live in the NMAFC data directory, never in the repository.
-  Recall has a relevance bar (`min_coverage`, default 0.3): a note must cover
-  that share of the question's words, rare words counting for more, so a
-  question the notes know nothing about returns nothing. Plurals fold onto
-  singulars. The default comes from a 12-question probe, not a benchmark.
+  embedding, each anchored to a file or to one symbol (enforcing repository-root
+  path containment). A note is `fresh` while its anchor still hashes to what it
+  did, `stale` once it does not, and `missing` if the anchor is gone. Stale
+  notes are returned flagged, after fresh ones. Notes live in the NMAFC data
+  directory, never in the repository. Recall has a relevance bar
+  (`min_coverage`, default 0.3): a note must cover that share of the question's
+  words, rare words counting for more, so a question the notes know nothing
+  about returns nothing. Plurals fold onto singulars. The default comes from a
+  12-question probe, not a benchmark.
 - MCP tool `symbol_context`: the source of the symbols a question names plus
   their callers and callees, under a hard token budget. This exposes the
   existing budgeted renderer, which no tool reached before.
@@ -29,11 +34,28 @@ from the git history so the release trail is continuous.
   a relevance floor that returns an empty context and `relevant: false` when
   nothing scores above it; the reply now carries `token_estimate`.
 - `memory_remember` (MCP): `occurred_at`, defaulting to today's UTC date.
+- **Best-of-k write gate** (`nmafc.integration.write_gate.GatedExtractor`,
+  opt-in via `NMAFC_WRITE_GATE_K > 1`): runs `k` concurrent extractions per turn
+  (with cost-saving cascade mode) and merges deterministically; carries
+  cross-sample `agreement` provenance into `MemoryRecord` and persists it in
+  `HotStorage` (with automatic LanceDB schema migration for existing stores).
+- **Heuristic extraction gate for `remember()`**
+  (`nmafc.integration.extraction_gate`, opt-in via `NMAFC_EXTRACTION_GATE=1`):
+  skips anchored chatter without an LLM call, fast-paths critical turns
+  (remember-me requests, health, overrides, decisions, file paths), and queues
+  other turns for batched session-end extraction via
+  `flush_pending_extraction()`, cap auto-flush (`NMAFC_EXTRACTION_GATE_BATCH`,
+  default 8), and best-effort `close()` flush. Adds `queued` to
+  `RememberResult`.
+- Provider real token accounting (`ingest_tokens` / `answer_tokens`) on OpenAI
+  and Azure providers, plus `kaggle/` model-proxy factory route
+  (`KAGGLE_MODEL_PROXY_KEY` / `KAGGLE_MODEL_PROXY_URL`).
 
 ### Changed
 
-- `memory_recall` (MCP) no longer repeats each fact's text in `top_hits`, which
-  roughly doubled the reply. Pass `include_facts=true` for the old shape.
+- **Breaking (MCP `memory_recall`):** `top_hits` no longer repeats each fact's
+  text by default, which roughly doubled the reply. Pass `include_facts=true`
+  for the previous shape.
 
 ### Not measured
 
@@ -172,5 +194,6 @@ Initial internal version. Never published to PyPI.
 - `examples/custom_provider.py` calls `from_providers`, which exists only on the
   sync class.
 
-[Unreleased]: https://github.com/blok-hamster/nmafc/compare/v0.2.1...HEAD
+[Unreleased]: https://github.com/blok-hamster/nmafc/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/blok-hamster/nmafc/compare/v0.2.1...v0.3.0
 [0.2.1]: https://github.com/blok-hamster/nmafc/compare/v0.2.0...v0.2.1
