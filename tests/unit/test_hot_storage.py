@@ -390,3 +390,14 @@ class TestTenantIsolation:
         # record; scoped + escaped it must return nothing.
         assert hostile.get_all() == []
         assert hostile.count() == 0
+
+
+def test_agreement_round_trips_through_storage(hot: HotStorage):
+    # Regression: the write gate wrote agreement to MemoryRecord, but Hot RAM
+    # had no column for it, so every read returned None and the provenance
+    # the merge produced was silently lost.
+    record = make_record(agreement="2/3")
+    hot.upsert(record, make_embedding())
+    got = hot.get_record(record.id)
+    assert got is not None
+    assert got.agreement == "2/3"

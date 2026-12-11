@@ -1,7 +1,8 @@
 # Why our numbers differ from published ones
 
-*Insert as a section in the application doc. Relative claims only — no
-absolute percentages are compared against competitor marketing numbers.*
+*(Drafted as a section for a grant/application document; kept here as
+reference. Relative claims only — no absolute percentages are compared
+against competitor marketing numbers.)*
 
 ## The one-paragraph version
 

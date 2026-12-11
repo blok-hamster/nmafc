@@ -42,7 +42,6 @@ import json
 import os
 import sys
 import time
-from collections import Counter
 from pathlib import Path
 
 sys.path.insert(0, "src")

@@ -38,10 +38,11 @@ import time
 from collections.abc import Callable
 from datetime import datetime, timedelta
 
-from ..evaluation.metrics import ArmResponse
-from .base import SHORT_ANSWER_RULES, BenchmarkArm, strip_answer
 from graphiti_core.cross_encoder.client import CrossEncoderClient
 from graphiti_core.embedder.client import EmbedderClient
+
+from ..evaluation.metrics import ArmResponse
+from .base import SHORT_ANSWER_RULES, BenchmarkArm, strip_answer
 
 ANSWER_SYSTEM_PROMPT = """You have retrieved facts from a temporal knowledge graph, shown in <FACTS> tags.
 Answer the question using these facts. Combine and reason across multiple facts when needed.
@@ -157,6 +158,7 @@ class GraphitiArm(BenchmarkArm):
         on_progress: Callable[[int, int], None] | None = None,
     ) -> None:
         from graphiti_core.nodes import EpisodeType
+
         from .base import build_dated_exchanges
         await self._ensure_indices()
         exchanges = build_dated_exchanges(turns)

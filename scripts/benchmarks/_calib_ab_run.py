@@ -24,6 +24,7 @@ sys.path.insert(0, r"C:\nmafc_vs_backboard\nmafc\src")
 sys.path.insert(0, r"C:\nmafc_vs_backboard\nmafc")
 
 from dotenv import load_dotenv
+
 load_dotenv(r"C:\nmafc_vs_backboard\nmafc\.env")
 os.environ["NMAFC_EMBEDDING_DIM"] = "384"
 os.environ.setdefault("NMAFC_LLM_MAX_TOKENS", "16384")
@@ -35,10 +36,10 @@ if MODE == "calib":
     os.environ["NMAFC_REFUSAL_CALIBRATION"] = "1"
 
 from nmafc.integration.factory import create_embedding_provider, create_llm_provider
-from scripts.benchmarks.resilience import RateLimiter, RetryingLLMProvider
 from scripts.benchmarks.arms.neuromorphic import NeuromorphicArm
 from scripts.benchmarks.evaluation.f1_score import compute_f1
 from scripts.benchmarks.evaluation.llm_judge import judge_batch
+from scripts.benchmarks.resilience import RateLimiter, RetryingLLMProvider
 
 BASE = r"C:\nmafc_vs_backboard\nmafc\scripts\benchmarks\results\vs_backboard"
 SRC_ROWS = f"{BASE}\\rows_neuromorphic-kimi-k2.6.json"

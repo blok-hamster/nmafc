@@ -283,7 +283,6 @@ async def run_one(arm_name, model_id, conv, history, qa_pairs, args,
         tmp.write_text(json.dumps(payload, indent=2), encoding="utf-8")
         tmp.replace(ckpt)
     else:
-        m = json.load(open(ckpt, encoding="utf-8"))
         arm_metrics = ArmMetrics(arm_name=label)
         arm_metrics._latencies = [r["latency_ms"] for r in done_rows
                                   if r.get("latency_ms") is not None]
@@ -419,6 +418,7 @@ def main() -> None:
         # (both pinned via faulthandler, 6 Nov 2026). A throwaway client
         # pre-loads every native lib; the in-loop client then reuses them.
         import tempfile
+
         import chromadb
         chromadb.PersistentClient(
             path=os.path.join(tempfile.gettempdir(), "chroma_preload"))

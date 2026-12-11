@@ -1,7 +1,12 @@
 # nmafc-coder: memory whose ground truth is the repository
 
-Status: milestone 1 built and unit-tested. This document states the design and
-what is measured versus what is not.
+Status: design for a planned second code-memory layer; NOT built. The modules
+listed under "What is built (milestone 1)" exist only in the private
+nmafc-coder workspace that predates this repo — none of `src/nmafc/coder/` is
+in this repository. What IS built here is the anchored-notes layer
+(`src/nmafc/code/notes.py`), which implements mechanism 1 and part of 4 for
+file- and symbol-anchored prose. This document is kept as the design record;
+treat everything under the milestone heading as planned, not present.
 
 ## The thesis
 

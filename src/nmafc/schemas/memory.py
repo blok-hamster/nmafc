@@ -159,6 +159,11 @@ class RememberResult(BaseModel):
     `updates_ingested` is how many facts were written, `overrides_suppressed`
     how many older records were displaced by them, and `consolidated` whether
     this turn also triggered the scheduled consolidation pass.
+
+    `queued` is True when the extraction gate (NMAFC_EXTRACTION_GATE) parked
+    the turn for the session-end batch instead of extracting it now: the
+    turn cost no LLM call and consumed no turn number, and its facts land
+    whenever flush_pending_extraction() runs.
     """
 
     turn: int
@@ -167,6 +172,7 @@ class RememberResult(BaseModel):
     agent_id: str = "default"
     conversation_id: str = "default"
     consolidated: bool = False
+    queued: bool = False
 
 
 

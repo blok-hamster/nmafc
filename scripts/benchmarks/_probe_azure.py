@@ -4,6 +4,7 @@ import sys
 
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 from dotenv import load_dotenv
+
 load_dotenv(r"C:\nmafc_vs_backboard\nmafc\.env")
 
 import urllib.request
@@ -35,6 +36,7 @@ def call(path, body, kind):
 
 
 import json
+
 call("/chat/completions",
      {"model": "DeepSeek-V4-Pro",
       "messages": [{"role": "user", "content": "Say OK."}]}, "chat")

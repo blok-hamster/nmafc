@@ -705,6 +705,8 @@ provider_model = "openai/gpt-4o-mini"
 | `NMAFC_EMBEDDING_DIM` | `storage.embedding_dim` | Vector width of the hot-storage column. **Set this whenever your embedding model is not 1536-dim** (e.g. `768` for `nomic-embed-text`) |
 | `NMAFC_EMBED_PROBE_TIMEOUT` | — | Seconds to wait on the startup embedding-dimension probe before falling back to the configured value (default `30`) |
 | `NMAFC_LLM_TEMPERATURE` | — | Sampling temperature sent with every completion. Unset by default; set to `0` for reproducible benchmark runs |
+| `NMAFC_EXTRACTION_GATE` | — | Set to `1` to turn on the heuristic extraction gate for `remember()`: pure chatter skips the LLM call entirely, critical turns (remember-me requests, health, overrides, file paths) extract per-turn as before, everything else queues for one batched extraction at session end. Off by default — the remember path is unchanged when unset |
+| `NMAFC_EXTRACTION_GATE_BATCH` | — | With the gate on, flush the queued batch automatically once this many turns are held (default `8`). `close()` flushes best-effort too |
 
 > **Set `NMAFC_EMBEDDING_DIM` if you use a non-1536-dim embedding model.** When it is unset, `NeuromorphicMemory` probes the provider at startup to detect the width. That probe runs the async embedder on a second event loop, so if the same provider instance has already been used on the calling loop, its connection pool is bound there and the probe blocks until the timeout expires. Setting the dimension explicitly skips the probe entirely.
 

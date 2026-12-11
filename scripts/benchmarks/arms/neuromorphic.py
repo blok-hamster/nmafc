@@ -11,6 +11,11 @@ This is the system we're proposing for TMLR publication.
 
 from __future__ import annotations
 
+# The "always prefer answering" push pairs with the old blanket never-refuse
+# rule in SHORT_ANSWER_RULES. With NMAFC_REFUSAL_CALIBRATION=1 both give way
+# to the calibrated policy: answer when the facts speak to the topic, reply
+# exactly "Not mentioned" when they do not. Default keeps the original wording.
+import os as _os
 import tempfile
 from collections.abc import Callable
 from pathlib import Path
@@ -29,12 +34,6 @@ from .base import (
     timer_split,
     timer_start,
 )
-
-# The "always prefer answering" push pairs with the old blanket never-refuse
-# rule in SHORT_ANSWER_RULES. With NMAFC_REFUSAL_CALIBRATION=1 both give way
-# to the calibrated policy: answer when the facts speak to the topic, reply
-# exactly "Not mentioned" when they do not. Default keeps the original wording.
-import os as _os
 
 if _os.environ.get("NMAFC_REFUSAL_CALIBRATION") == "1":
     _ANSWER_PREAMBLE = """You have a knowledge graph of facts from past conversations, shown in <FACTS> tags.

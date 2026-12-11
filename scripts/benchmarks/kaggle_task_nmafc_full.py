@@ -41,6 +41,7 @@ import os
 import sys
 from pathlib import Path
 
+
 # The nmafc source arrives as an attached Kaggle dataset "nmafc-src"
 # (private dataset uploaded once with `kaggle datasets create`).
 # Don't assume the mount path: run 2 saw /kaggle/input containing only
@@ -55,8 +56,11 @@ def _find_repo():
 
 REPO = _find_repo()
 if REPO is None:
-    listing = (sorted(str(p.relative_to(input_root)) for p in input_root.rglob("*"))[:200]
-               if input_root.exists() else "NO /kaggle/input AT ALL")
+    # Do not reference _find_repo's locals here: this branch fires when the
+    # mount search failed, so re-walk /kaggle/input for the diagnostic.
+    kaggle_input = Path("/kaggle/input")
+    listing = (sorted(str(p.relative_to(kaggle_input)) for p in kaggle_input.rglob("*"))[:200]
+               if kaggle_input.exists() else "NO /kaggle/input AT ALL")
     raise RuntimeError(f"nmafc-src repo not found; /kaggle/input tree: {listing}")
 
 # src-layout repo: BOTH the root (for `import scripts.…`) and src/
@@ -70,8 +74,8 @@ print(f"[nmafc] repo mounted at {REPO}")
 
 # %%
 # Dependencies: pinned, installed once per run container.
-import itertools
 import subprocess
+
 
 def _pip(*pkgs):
     subprocess.run([sys.executable, "-m", "pip", "install", "-q", *pkgs],
@@ -123,9 +127,18 @@ EXTRACT_MODEL = "gpt-5.4-nano-2026-03-17"
 
 # %%
 # Run the real benchmark, both arms, full dataset, checkpointed.
-import scripts.benchmarks.run_locomo as _rl
-from scripts.benchmarks.run_locomo import main as _main
 import sys as _sys
+
+# The Kaggle model proxy 400s every request carrying response_format
+# ("failed to convert config" — fires before model resolution; probed
+# directly 4 Nov with a standalone key). mem0's add path hardcodes
+# response_format={"type": "json_object"} (mem0/memory/main.py), so EVERY
+# mem0 extraction call failed in v5 and v6 and exchanges were dropped —
+# mem0 ran with no memories at all. Strip it: the extraction prompts
+# already demand JSON in the text, and mem0 parses text either way.
+import mem0.llms.openai as _m0oai
+
+import scripts.benchmarks.run_locomo as _rl
 
 # run_locomo does `from nmafc.integration.factory import create_llm_provider`,
 # so the provider string "kaggle/<model>" needs no patching at all — the
@@ -138,15 +151,7 @@ import sys as _sys
 # conversation 2 would retrieve conversation 1's memories). The subclass
 # moves to a fresh store directory on every reset().
 from scripts.benchmarks.arms.mem0_local import Mem0Arm
-
-# The Kaggle model proxy 400s every request carrying response_format
-# ("failed to convert config" — fires before model resolution; probed
-# directly 4 Nov with a standalone key). mem0's add path hardcodes
-# response_format={"type": "json_object"} (mem0/memory/main.py), so EVERY
-# mem0 extraction call failed in v5 and v6 and exchanges were dropped —
-# mem0 ran with no memories at all. Strip it: the extraction prompts
-# already demand JSON in the text, and mem0 parses text either way.
-import mem0.llms.openai as _m0oai
+from scripts.benchmarks.run_locomo import main as _main
 
 _orig_mem0_generate = _m0oai.OpenAILLM.generate_response
 
@@ -225,6 +230,7 @@ _sys.argv = [
 # Score = the NMAFC (neuromorphic) arm's F1, falling back to whichever
 # arm finished if the neuromorphic one died.
 import json
+
 import kaggle_benchmarks as kbench
 
 _RESULTS = Path("/kaggle/working/results/kaggle_full/results.json")
