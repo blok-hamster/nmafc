@@ -35,7 +35,7 @@ from nmafc.schemas.memory import RecallResult, RememberResult
 from nmafc.storage.config import NMafcConfig
 from nmafc.wrapper import NeuromorphicMemory, SyncNeuromorphicMemory
 
-__version__ = "0.2.1"
+__version__ = "0.3.0"
 
 __all__ = [
     # Constructors / entry points
