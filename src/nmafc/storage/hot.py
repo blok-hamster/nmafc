@@ -30,9 +30,12 @@ SCHEMA = pa.schema([
     pa.field("valid_at", pa.int32()),
     pa.field("valid_at_text", pa.string()),
     pa.field("invalid_at", pa.int32()),
+    pa.field("agreement", pa.string()),
 ])
 
 _TEMPORAL_COLUMNS = {"valid_at", "invalid_at", "valid_at_text"}
+# Columns added after a store's first release; _migrate_schema backfills nulls.
+_MIGRATE_COLUMNS = _TEMPORAL_COLUMNS | {"agreement"}
 
 
 def _sql_str(value: str) -> str:
@@ -102,6 +105,7 @@ class HotStorage:
                 pa.field("valid_at", pa.int32()),
                 pa.field("valid_at_text", pa.string()),
                 pa.field("invalid_at", pa.int32()),
+                pa.field("agreement", pa.string()),
             ])
             self._db.create_table(TABLE_NAME, schema=schema)
         self._table = self._db.open_table(TABLE_NAME)
@@ -120,7 +124,7 @@ class HotStorage:
         past it.
         """
         existing_names = {f.name for f in self._table.schema}
-        missing = [f for f in SCHEMA if f.name in _TEMPORAL_COLUMNS - existing_names]
+        missing = [f for f in SCHEMA if f.name in _MIGRATE_COLUMNS - existing_names]
         if missing:
             self._table.add_columns(missing)
 
@@ -182,6 +186,7 @@ class HotStorage:
                 "valid_at": record.valid_at,
                 "valid_at_text": record.valid_at_text,
                 "invalid_at": record.invalid_at,
+                "agreement": record.agreement,
             }
             t.add([row])
 
@@ -584,5 +589,6 @@ class HotStorage:
             valid_at=row.get("valid_at"),
             valid_at_text=row.get("valid_at_text"),
             invalid_at=row.get("invalid_at"),
+            agreement=row.get("agreement"),
         )
 

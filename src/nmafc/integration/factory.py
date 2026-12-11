@@ -45,6 +45,12 @@ PROVIDER_BASE_URLS: dict[str, str] = {
     # treats the endpoint as a plain OpenAI-compatible base URL, which is what
     # Foundry serverless deployments expose. Endpoint and key come from env.
     "azure_v1": os.environ.get("AZURE_OPENAI_ENDPOINT", ""),
+    # Kaggle's model proxy (free inference credits). The endpoint is only
+    # discoverable from inside a Kaggle notebook (MODEL_PROXY_URL /
+    # MODEL_PROXY_API_KEY env vars there); both come in via .env here.
+    # Resolved at call time in create_*_provider, like azure_v1: the
+    # import-time dict goes stale within one process that changes the env.
+    "kaggle": "",
 }
 
 PROVIDER_API_KEY_ENV: dict[str, str] = {
@@ -55,6 +61,7 @@ PROVIDER_API_KEY_ENV: dict[str, str] = {
     "anthropic": "ANTHROPIC_API_KEY",
     "azure": "AZURE_OPENAI_API_KEY",
     "azure_v1": "AZURE_OPENAI_API_KEY",
+    "kaggle": "KAGGLE_MODEL_PROXY_KEY",
     "bedrock": "",
     "ollama": "",
     "lmstudio": "",
@@ -93,6 +100,7 @@ _KEY_REQUIRED_PROVIDERS: dict[str, str] = {
     "together": "TOGETHER_API_KEY",
     "azure": "AZURE_OPENAI_API_KEY",
     "azure_v1": "AZURE_OPENAI_API_KEY",
+    "kaggle": "KAGGLE_MODEL_PROXY_KEY",
 }
 
 
@@ -202,16 +210,24 @@ def create_llm_provider(
     from nmafc.integration.openai_provider import OpenAIProvider
 
     openai_base_url: str | None = base_url or (
-        # azure_v1 is env-derived, so resolve it at call time: the module-level
-        # dict captured the import-time value, which goes stale within one
-        # process that changes AZURE_OPENAI_ENDPOINT between calls.
-        os.environ.get("AZURE_OPENAI_ENDPOINT", "")
+        # azure_v1 and kaggle are env-derived, so resolve them at call time:
+        # the module-level dict captured the import-time value, which goes
+        # stale within one process that changes the endpoint env between calls.
+        os.environ.get("KAGGLE_MODEL_PROXY_URL", "")
+        if provider == "kaggle"
+        else os.environ.get("AZURE_OPENAI_ENDPOINT", "")
         if provider == "azure_v1" else PROVIDER_BASE_URLS.get(provider)
     )
     if provider == "azure_v1" and not openai_base_url:
         raise ProviderNotConfiguredError(
             "The 'azure_v1' route needs an endpoint: set AZURE_OPENAI_ENDPOINT "
             "in your environment, or pass base_url=... to the constructor."
+        )
+    if provider == "kaggle" and not openai_base_url:
+        raise ProviderNotConfiguredError(
+            "The 'kaggle' route needs an endpoint: set KAGGLE_MODEL_PROXY_URL "
+            "in your environment (available inside a Kaggle notebook), or pass "
+            "base_url=... to the constructor."
         )
     return OpenAIProvider(
         model=model,
@@ -275,11 +291,20 @@ def create_embedding_provider(
 
         return FastEmbedProvider(model_name=model, **kwargs)
 
-    openai_base_url: str | None = base_url or PROVIDER_BASE_URLS.get(provider)
+    openai_base_url: str | None = base_url or (
+        os.environ.get("KAGGLE_MODEL_PROXY_URL", "")
+        if provider == "kaggle" else PROVIDER_BASE_URLS.get(provider)
+    )
     if provider == "azure_v1" and not openai_base_url:
         raise ProviderNotConfiguredError(
             "The 'azure_v1' route needs an endpoint: set AZURE_OPENAI_ENDPOINT "
             "in your environment, or pass base_url=... to the constructor."
+        )
+    if provider == "kaggle" and not openai_base_url:
+        raise ProviderNotConfiguredError(
+            "The 'kaggle' route needs an endpoint: set KAGGLE_MODEL_PROXY_URL "
+            "in your environment (available inside a Kaggle notebook), or pass "
+            "base_url=... to the constructor."
         )
 
     from nmafc.integration.openai_provider import OpenAIEmbedding

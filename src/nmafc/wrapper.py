@@ -14,6 +14,7 @@ from nmafc.engine.pruning import (
     prune_cycle,
 )
 from nmafc.integration.base import EmbeddingProvider, LLMProvider
+from nmafc.integration.extraction_gate import TurnQueue, Verdict, batch_text, classify_turn
 from nmafc.integration.extractor import StateExtractor
 from nmafc.integration.query_router import QueryRouter
 from nmafc.schemas.memory import (
@@ -124,7 +125,23 @@ class NeuromorphicMemory:
                 conversation_id=config.storage.conversation_id,
             )
         self._embedder = embedding_provider
-        self._extractor = StateExtractor(llm_provider)
+        # NMAFC_WRITE_GATE_K > 1 swaps in the best-of-k write gate: k
+        # concurrent extractions per turn, merged by deterministic rules
+        # (majority content, durable-tier tie-break). Off by default; the
+        # plain StateExtractor path is byte-identical when the gate is off.
+        try:
+            gate_k = int(os.environ.get("NMAFC_WRITE_GATE_K", "1") or 1)
+        except ValueError as exc:
+            raise ValueError(
+                "NMAFC_WRITE_GATE_K must be an integer; got "
+                f"{os.environ['NMAFC_WRITE_GATE_K']!r}"
+            ) from exc
+        if gate_k > 1:
+            from nmafc.integration.write_gate import GatedExtractor
+
+            self._extractor = GatedExtractor(llm_provider, k=gate_k)
+        else:
+            self._extractor = StateExtractor(llm_provider)
         self._router = QueryRouter(
             self._hot, self._cold, self._embedder, self._decay_config
         )
@@ -136,6 +153,21 @@ class NeuromorphicMemory:
             agent_id=config.storage.agent_id,
             conversation_id=config.storage.conversation_id,
         )
+
+        # NMAFC_EXTRACTION_GATE=1 turns on the heuristic extraction gate for
+        # remember(): SKIP turns cost no LLM call and consume no turn,
+        # CRITICAL turns extract per-turn as before, PASS turns queue for one
+        # batched extraction at flush_pending_extraction() / close() / when
+        # the queue reaches NMAFC_EXTRACTION_GATE_BATCH (default 8). Off by
+        # default; the remember path is byte-identical when the gate is off.
+        # The gate rides remember(), not process_turn(): process_turn's
+        # extraction rides the same LLM call that produces the reply, so
+        # there is no separate per-turn call there to save.
+        self._extraction_gate_on = (
+            os.environ.get("NMAFC_EXTRACTION_GATE", "").strip() == "1"
+        )
+        gate_batch = int(os.environ.get("NMAFC_EXTRACTION_GATE_BATCH", "8") or 8)
+        self._pending_extractions = TurnQueue(cap=gate_batch)
 
         # Resume the turn clock where the last session left it. Cold ROM is
         # append-only and the turn counter lives only in memory, so without this
@@ -421,6 +453,34 @@ class NeuromorphicMemory:
 
         user_msg, history = split
 
+        # Gated path: let the heuristic decide what this turn costs. SKIP
+        # ends here (no call, no turn); CRITICAL falls through to the exact
+        # ungated flow below; PASS queues for the session-end batch. See
+        # nmafc.integration.extraction_gate for the verdict rules and the
+        # greedy argument. The gate is off by default and everything from
+        # here down is byte-identical to the ungated path when it is.
+        if self._extraction_gate_on:
+            verdict = classify_turn(user_msg)
+            if verdict is Verdict.SKIP:
+                return RememberResult(
+                    turn=self._current_turn,
+                    agent_id=agent,
+                    conversation_id=conv,
+                )
+            if verdict is Verdict.PASS and occurred_at is None:
+                # Queue only turns with no explicit date: occurred_at is
+                # stamped when the batch is ingested, so a dated turn queued
+                # now would be filed under the flush's date, not its own.
+                if self._pending_extractions.add(user_msg, None):
+                    await self.flush_pending_extraction()
+                return RememberResult(
+                    turn=self._current_turn,
+                    agent_id=agent,
+                    conversation_id=conv,
+                    queued=True,
+                )
+            # CRITICAL, or a dated PASS turn: extract now.
+
         # Retrieve read-only: what a past turn said must not reinforce the
         # records already there before it is even stored.
         records, _ = await self._router.retrieve_readonly(
@@ -431,6 +491,100 @@ class NeuromorphicMemory:
         _, payload = await self._extractor.extract(
             user_msg=user_msg,
             context=history,
+            memory_context=memory_context or None,
+            generate_response=False,
+        )
+
+        if not payload.updates:
+            # Nothing worth storing: no turn is consumed, so a later remember
+            # or chat turn is not stamped with a turn that never happened.
+            return RememberResult(
+                turn=self._current_turn,
+                agent_id=agent,
+                conversation_id=conv,
+            )
+
+        self._current_turn += 1
+        self._record_turn_date(occurred_at)
+        self._record_turn_text(user_msg)
+        suppressed = await self._process_updates(payload)
+        self._run_decay()
+        prune_cycle(
+            self._hot, self._cold, self._decay_config.w_prune,
+            self._current_turn, event_logger=self._event_log,
+            config=self._decay_config,
+        )
+
+        auto_interval = getattr(self._decay_config, "auto_consolidate_turns", 5)
+        consolidated = False
+        if auto_interval > 0 and self._current_turn % auto_interval == 0:
+            self._consolidator.consolidate(
+                self._current_turn, event_logger=self._event_log,
+            )
+            consolidated = True
+
+        return RememberResult(
+            turn=self._current_turn,
+            updates_ingested=len(payload.updates),
+            overrides_suppressed=suppressed,
+            agent_id=agent,
+            conversation_id=conv,
+            consolidated=consolidated,
+        )
+
+    async def flush_pending_extraction(self) -> RememberResult:
+        """Extract and ingest every queued PASS turn in one batched call.
+
+        The session-end moment for the extraction gate: one LLM call for the
+        whole batch, whatever number of turns queued up since the last
+        flush. With the gate off, or the queue empty, this is a no-op that
+        costs nothing. Every fact in the batch stamps the flush turn, which
+        is the documented trade-off (see extraction_gate's docstring).
+
+        On a failed extraction the batch goes back on the front of the queue
+        rather than being dropped: a flush is at-least-once, so a later
+        flush re-extracts it. A caller that never flushes is bounded by the
+        queue cap, which force-flushes, and by close(), which flushes
+        best-effort before the stores shut.
+        """
+        result = RememberResult(
+            turn=self._current_turn,
+            agent_id=self._config.storage.agent_id,
+            conversation_id=self._config.storage.conversation_id,
+        )
+        if not self._extraction_gate_on or not self._pending_extractions:
+            return result
+
+        batch = self._pending_extractions.drain()
+        try:
+            result = await self._remember_batch(batch)
+        except Exception:
+            self._pending_extractions.restore(batch)
+            raise
+        return result
+
+    async def _remember_batch(
+        self, batch: list[tuple[str, str | None]],
+    ) -> RememberResult:
+        """Run the ungated ingest flow over a rendered batch of queued turns.
+
+        Same steps as remember() from extraction onwards; the batch has
+        already been gated, so no re-classification happens here.
+        """
+        agent, conv = self._config.storage.agent_id, self._config.storage.conversation_id
+        user_msg = batch_text(batch)
+        occurred_at = next(
+            (when for _, when in batch if when), None
+        )
+
+        records, _ = await self._router.retrieve_readonly(
+            user_msg, self._current_turn + 1,
+        )
+        memory_context = self._router.format_context(records, user_msg)
+
+        _, payload = await self._extractor.extract(
+            user_msg=user_msg,
+            context=[],
             memory_context=memory_context or None,
             generate_response=False,
         )
@@ -744,6 +898,7 @@ class NeuromorphicMemory:
                 related_entities=related,
                 valid_at=self._current_turn,
                 valid_at_text=(update.valid_at or None),
+                agreement=update.agreement,
             )
             self._hot.upsert(record, embedding)
 
@@ -867,8 +1022,37 @@ class NeuromorphicMemory:
     def close(self) -> None:
         """Close storage resources and connections."""
         # Anything still buffered is lost once the process ends, so it is
-        # written now rather than silently dropped.
+        # written now rather than silently dropped. The extraction queue
+        # flushes best-effort: close() is sync and the flush is async, so a
+        # caller with no running loop gets one asyncio.run, and a failure is
+        # reported, never allowed to block the stores from closing.
         self._router.flush_reinforcements()
+        if self._extraction_gate_on and self._pending_extractions:
+            import warnings
+
+            try:
+                try:
+                    asyncio.get_running_loop()
+                    has_running_loop = True
+                except RuntimeError:
+                    has_running_loop = False
+                if has_running_loop:
+                    warnings.warn(
+                        "Extraction queue still holds pending turns at close(); "
+                        "call await flush_pending_extraction() before closing "
+                        "from async code. Queued turns are not extracted here.",
+                        RuntimeWarning,
+                        stacklevel=2,
+                    )
+                else:
+                    asyncio.run(self.flush_pending_extraction())
+            except Exception as exc:  # noqa: BLE001 - close() must not raise
+                warnings.warn(
+                    f"Extraction queue flush failed at close(); {len(self._pending_extractions)} "
+                    f"turn(s) were not extracted: {exc}",
+                    RuntimeWarning,
+                    stacklevel=2,
+                )
         self._event_log.close()
         self._cold.close()
 

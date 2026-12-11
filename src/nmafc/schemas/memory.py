@@ -43,6 +43,15 @@ class MemoryStateUpdate(BaseModel):
         description="When the fact became true — a date string or relative reference resolved downstream.",
     )
 
+    # Write-gate provenance: with k>1 extraction samples, how many of the
+    # cast votes agreed with the merged record ("2/3"). The LLM never fills
+    # this - MEMORY_TOOL_SCHEMA is hand-written and does not expose it - so
+    # a value here always means the merge referee wrote it.
+    agreement: Optional[str] = Field(
+        default=None,
+        description="Cross-sample agreement fraction from the write gate, e.g. '2/3'. None when k=1.",
+    )
+
 
 class UnifiedMemoryPayload(BaseModel):
     """Container for all state updates extracted from a single conversation turn."""
@@ -91,6 +100,11 @@ class MemoryRecord(BaseModel):
     invalid_at: Optional[int] = Field(
         default=None,
         description="Turn when the fact was superseded. None means still valid.",
+    )
+    # Carried through from MemoryStateUpdate.agreement at record creation.
+    agreement: Optional[str] = Field(
+        default=None,
+        description="Cross-sample agreement fraction from the write gate, e.g. '2/3'. None when k=1.",
     )
 
 
@@ -145,6 +159,11 @@ class RememberResult(BaseModel):
     `updates_ingested` is how many facts were written, `overrides_suppressed`
     how many older records were displaced by them, and `consolidated` whether
     this turn also triggered the scheduled consolidation pass.
+
+    `queued` is True when the extraction gate (NMAFC_EXTRACTION_GATE) parked
+    the turn for the session-end batch instead of extracting it now: the
+    turn cost no LLM call and consumed no turn number, and its facts land
+    whenever flush_pending_extraction() runs.
     """
 
     turn: int
@@ -153,6 +172,7 @@ class RememberResult(BaseModel):
     agent_id: str = "default"
     conversation_id: str = "default"
     consolidated: bool = False
+    queued: bool = False
 
 
 
